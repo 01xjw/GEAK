@@ -38,13 +38,19 @@ class TestPerfTool:
         ctx = self.context
         patch_name = f"patch_{ctx.patch_counter}"
         ctx.patch_counter += 1
+        patch_content = ""
         
         desc_str = f" ({description})" if description else ""
         self._log(f"\n[TestPerf] Saving patch and running test{desc_str}...")
         
         try:
             # Get patch content
-            patch_content = self._get_patch_content()
+            try:
+                patch_content = self._get_patch_content()
+            except subprocess.TimeoutExpired:
+                # Do not fail the whole tool when patch snapshot is slow; run tests anyway.
+                self._log("[TestPerf] Patch capture timed out; continuing with empty patch content.")
+                patch_content = ""
             
             if not patch_content.strip():
                 self._log(f"[TestPerf] No changes detected, baseline running.")
@@ -66,7 +72,7 @@ class TestPerfTool:
             return {"output": output, "returncode": 0 if test_passed else 1}
             
         except subprocess.TimeoutExpired:
-            return self._handle_error(patch_name, patch_content, "Test command timed out", "TIMEOUT")
+            return self._handle_error(patch_name, patch_content, "Command timed out", "TIMEOUT")
         except Exception as e:
             return self._handle_error(patch_name, "", str(e), f"ERROR - {e}")
     

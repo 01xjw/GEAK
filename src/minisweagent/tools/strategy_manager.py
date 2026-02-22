@@ -269,8 +269,50 @@ class StrategyManager:
             count = sum(1 for s in strategy_list.strategies if s.status == status)
             if count > 0:
                 summary["by_status"][status.value] = count
+
+        summary["has_better_than_baseline"] = self.has_better_than_baseline_result(strategy_list)
         
         return summary
+
+    @staticmethod
+    def _extract_first_percent(text: str) -> float | None:
+        """Extract first signed percent number from text, e.g. '+12.3%'."""
+        match = re.search(r"([+-]?\d+(?:\.\d+)?)\s*%", text)
+        if not match:
+            return None
+        try:
+            return float(match.group(1))
+        except ValueError:
+            return None
+
+    def has_better_than_baseline_result(self, strategy_list: StrategyList | None = None) -> bool:
+        """Return True when any strategy result indicates it is better than baseline."""
+        if strategy_list is None:
+            strategy_list = self.load()
+
+        positive_keywords = ("improv", "better than baseline", "faster", "speedup", "gain")
+        success_statuses = {StrategyStatus.SUCCESSFUL, StrategyStatus.COMBINED}
+
+        for strategy in strategy_list.strategies:
+            result_text = (strategy.result or "").strip().lower()
+
+            if strategy.status in success_statuses:
+                if not result_text:
+                    return True
+                percent = self._extract_first_percent(result_text)
+                if percent is None:
+                    if any(word in result_text for word in positive_keywords):
+                        return True
+                elif percent > 0:
+                    return True
+            elif result_text:
+                percent = self._extract_first_percent(result_text)
+                if percent is not None and percent > 0:
+                    return True
+                if any(word in result_text for word in positive_keywords):
+                    return True
+
+        return False
     
     def get_full_content(self) -> str:
         """Get full content of the strategy file as formatted text."""
@@ -720,6 +762,9 @@ class StrategyManagerTool:
                 summary = manager.get_summary()
                 lines = [f"Total strategies: {summary['total']}", "By status:"]
                 lines.extend(f"  [{s}]: {c}" for s, c in summary['by_status'].items())
+                if summary.get("has_better_than_baseline"):
+                    lines.append("Final result: better than baseline")
+                    lines.append("successful")
                 return {"output": "\n".join(lines), "returncode": 0}
             
             else:

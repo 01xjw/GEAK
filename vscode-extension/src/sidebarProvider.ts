@@ -179,7 +179,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>geak-agent</title>
+    <title>GEAK-AGENT</title>
     <style>
         * {
             box-sizing: border-box;
@@ -203,6 +203,23 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
             border-radius: 6px;
             background: var(--vscode-editor-background);
             border: 1px solid var(--vscode-panel-border);
+        }
+
+        .module-card {
+            padding: 10px;
+            margin-bottom: 12px;
+            border-radius: 6px;
+            background: var(--vscode-editor-background);
+            border: 1px solid var(--vscode-panel-border);
+        }
+
+        .module-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            color: var(--vscode-descriptionForeground);
         }
         
         .status-dot {
@@ -273,7 +290,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
         
         .mode-buttons {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
+            grid-template-columns: repeat(3, 1fr);
             gap: 6px;
             margin-bottom: 12px;
         }
@@ -693,21 +710,80 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
             opacity: 0.3;
             cursor: not-allowed;
         }
+        
+        /* Mode Switch */
+        .mode-switch-bar {
+            display: flex;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid var(--vscode-panel-border);
+            margin-bottom: 12px;
+        }
+        .mode-switch-btn {
+            flex: 1;
+            padding: 8px 6px;
+            font-size: 11px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            text-align: center;
+            background: transparent;
+            color: var(--vscode-descriptionForeground);
+            transition: all 0.2s;
+        }
+        .mode-switch-btn:hover {
+            color: var(--vscode-foreground);
+            background: var(--vscode-list-hoverBackground);
+        }
+        .mode-switch-btn.active {
+            background: var(--vscode-button-background);
+            color: var(--vscode-button-foreground);
+        }
+        
+        /* Auto mode specific */
+        .auto-mode-info {
+            padding: 10px;
+            margin-bottom: 12px;
+            border-radius: 6px;
+            background: var(--vscode-editor-background);
+            border: 1px solid var(--vscode-panel-border);
+            font-size: 12px;
+        }
+        .auto-mode-info p {
+            margin: 4px 0;
+            color: var(--vscode-descriptionForeground);
+            line-height: 1.5;
+        }
+        .auto-mode-info strong {
+            color: var(--vscode-foreground);
+        }
     </style>
 </head>
 <body>
+    <!-- Mode Switch -->
+    <div class="mode-switch-bar">
+        <button class="mode-switch-btn active" id="sidebar-mode-vibe" onclick="switchSidebarMode('vibe')">🎨 Vibe Coding</button>
+        <button class="mode-switch-btn" id="sidebar-mode-auto" onclick="switchSidebarMode('auto')">🚀 Auto Mode</button>
+    </div>
+    
     <!-- Status Indicator -->
     <div class="status-indicator">
         <div class="status-dot" id="status-dot"></div>
         <div class="status-text" id="status-text">Idle</div>
-            </div>
+    </div>
+
+    <!-- Settings Module -->
+    <div class="module-card">
+        <div class="module-title">Settings</div>
+        <button onclick="openApiSettings()" style="width: 100%;">Configure API Key & Options</button>
+    </div>
     
     <!-- Metrics -->
     <div class="metrics">
         <div class="metric-card">
             <span class="metric-label">Step</span>
             <span class="metric-value" id="metric-step">0</span>
-            </div>
+        </div>
         <div class="metric-card">
             <span class="metric-label">Cost</span>
             <span class="metric-value" id="metric-cost">$0.00</span>
@@ -718,28 +794,30 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
         </div>
     </div>
     
-    <!-- Tools (Strategy + Profiling) - edit tool list for next agent start -->
-    <div class="section-title" style="margin-top: 8px;">
-        <span>🛠 Tools</span>
-    </div>
-    <div id="tools-section" class="tools-section" style="font-size: 12px;">
-        <label class="tool-row">
-            <input type="checkbox" id="tool-strategy" onchange="toggleTool('strategyMode.enabled', this.checked)">
-            <span>Strategy mode (strategy_manager)</span>
-        </label>
-        <label class="tool-row">
-            <input type="checkbox" id="tool-profiling" onchange="toggleTool('profiling.enabled', this.checked)">
-            <span>Profiling</span>
-        </label>
-        <div id="profiling-type-row" style="margin-left: 20px; margin-top: 4px; display: none;">
-            <span style="opacity: 0.8;">Type:</span>
-            <select id="profiling-type-select" onchange="setConfig('profiling.type', this.value)" style="margin-left: 6px; padding: 2px 6px;">
-                <option value="profiling">profiling</option>
-                <option value="roofline">roofline</option>
-                <option value="profiler_analyzer">profiler_analyzer</option>
-            </select>
+    <!-- Tools (vibe only) -->
+    <div id="vibe-only-sections">
+        <div class="section-title" style="margin-top: 8px;">
+            <span>🛠 Tools</span>
         </div>
-        <p style="margin: 6px 0 0 0; opacity: 0.7; font-size: 11px;">Restart agent for changes to take effect.</p>
+        <div id="tools-section" class="tools-section" style="font-size: 12px;">
+            <label class="tool-row">
+                <input type="checkbox" id="tool-strategy" onchange="toggleTool('strategyMode.enabled', this.checked)">
+                <span>Strategy mode (strategy_manager)</span>
+            </label>
+            <label class="tool-row">
+                <input type="checkbox" id="tool-profiling" onchange="toggleTool('profiling.enabled', this.checked)">
+                <span>Profiling</span>
+            </label>
+            <div id="profiling-type-row" style="margin-left: 20px; margin-top: 4px; display: none;">
+                <span style="opacity: 0.8;">Type:</span>
+                <select id="profiling-type-select" onchange="setConfig('profiling.type', this.value)" style="margin-left: 6px; padding: 2px 6px;">
+                    <option value="profiling">profiling</option>
+                    <option value="roofline">roofline</option>
+                    <option value="profiler_analyzer">profiler_analyzer</option>
+                </select>
+            </div>
+            <p style="margin: 6px 0 0 0; opacity: 0.7; font-size: 11px;">Restart agent for changes to take effect.</p>
+        </div>
     </div>
     
     <!-- Action Pending Notice -->
@@ -753,42 +831,21 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
         <button onclick="stopAgent()">⏸ Stop</button>
     </div>
     
-        <div class="mode-buttons">
+    <!-- Mode buttons (vibe only) -->
+    <div class="mode-buttons" id="vibe-mode-buttons">
+        <button id="btn-confirm" onclick="setMode('confirm')" class="secondary">✓ Confirm</button>
         <button id="btn-yolo" onclick="setMode('yolo')" class="secondary">⚡ YOLO</button>
         <button id="btn-human" onclick="setMode('human')" class="secondary">👤 Human</button>
     </div>
     
-    <!-- Strategy Selection (shown when waiting) -->
-    <div id="strategy-section" class="strategy-section" style="display: none;">
-        <div class="section-title">
-            <span>⚡ Choose a Strategy</span>
-        </div>
-        <div id="strategy-list" class="strategy-list"></div>
-        <div class="strategy-buttons">
-            <button onclick="confirmStrategy()" class="primary">✓ Confirm</button>
-            <button onclick="skipStrategy()" class="secondary">→ Let LLM Choose</button>
-        </div>
-    </div>
-    
-    <!-- Optimization Strategies -->
-    <div id="optimization-section" class="optimization-section" style="display: none;">
-        <div class="section-title">
-            <span>🎯 Optimization Strategies</span>
-            <div style="display: flex; gap: 4px;">
-                <button onclick="refreshStrategies()" class="path-button" title="Refresh strategy list">↻</button>
-                <button id="edit-path-btn" onclick="editStrategyPath()" class="path-button" title="Change file path">⚙️</button>
-            </div>
-        </div>
-        <div id="strategy-file-path" class="strategy-file-path">
-            <span>📄</span>
-            <span class="path-text" id="path-text" title=""></span>
-            <button onclick="openStrategyFile()" class="path-button">Open</button>
-            <span class="lock-icon" id="path-lock-icon"></span>
-        </div>
-        <div id="optimization-list" class="optimization-list"></div>
-        <div class="strategy-buttons">
-            <button id="explore-selected-btn" onclick="exploreSelected()" class="primary" disabled>🔴 Set High Priority (0)</button>
-        </div>
+    <!-- Auto Mode Info -->
+    <div id="auto-mode-info" class="auto-mode-info" style="display: none;">
+        <p><strong>🚀 Auto Mode Active</strong></p>
+        <p>Right-click on any kernel in the editor:</p>
+        <p style="padding-left: 8px;">• <strong>Generate Triton Kernel</strong></p>
+        <p style="padding-left: 8px;">• <strong>Generate HIP Kernel</strong></p>
+        <p style="padding-left: 8px;">• <strong>Optimize Triton Kernel</strong></p>
+        <p style="margin-top: 6px; font-size: 11px; opacity: 0.7;">Agent runs fully automated (YOLO mode).</p>
     </div>
     
     <!-- Recent Tasks -->
@@ -796,32 +853,42 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
         <span>Recent Tasks</span>
         <span class="task-count" id="task-count">(0)</span>
     </div>
-    
     <div class="task-list" id="task-list">
-        <div class="empty-state">
-            No tasks yet
-        </div>
+        <div class="empty-state">No tasks yet</div>
     </div>
     
     <!-- Show Full Chat Button -->
     <button class="show-full-btn" onclick="showPanel()">
-        📖 Show Full Chat
+        📖 Open GEAK-AGENT Chat
     </button>
     
     <script>
         const vscode = acquireVsCodeApi();
+        let sidebarMode = 'vibe';
         
         window.addEventListener('message', event => {
             const message = event.data;
-            console.log('[Webview] Received message:', message);
             if (message.type === 'stateUpdate') {
-                console.log('[Webview] State update:', message.state);
                 updateUI(message.state);
             }
         });
         
+        function switchSidebarMode(mode) {
+            sidebarMode = mode;
+            document.getElementById('sidebar-mode-vibe').classList.toggle('active', mode === 'vibe');
+            document.getElementById('sidebar-mode-auto').classList.toggle('active', mode === 'auto');
+            applySidebarMode();
+        }
+        
+        function applySidebarMode() {
+            const isAuto = sidebarMode === 'auto';
+            document.getElementById('vibe-only-sections').style.display = isAuto ? 'none' : 'block';
+            document.getElementById('vibe-mode-buttons').style.display = isAuto ? 'none' : 'grid';
+            document.getElementById('auto-mode-info').style.display = isAuto ? 'block' : 'none';
+            if (isAuto) document.getElementById('action-notice').style.display = 'none';
+        }
+        
         function updateUI(state) {
-            // Update status
             const statusDot = document.getElementById('status-dot');
             const statusText = document.getElementById('status-text');
             statusDot.className = 'status-dot';
@@ -839,366 +906,65 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
                 statusText.textContent = 'Idle';
             }
             
-            // Update metrics
             document.getElementById('metric-step').textContent = state.currentStep || 0;
             document.getElementById('metric-cost').textContent = '$' + (state.totalCost || 0).toFixed(2);
             document.getElementById('metric-mode').textContent = state.mode;
             
-            // Update mode buttons
-            document.querySelectorAll('.mode-buttons button').forEach(btn => {
-                btn.classList.remove('active');
-            });
-            if (state.mode === 'yolo') {
-                document.getElementById('btn-yolo').classList.add('active');
-            } else if (state.mode === 'human') {
-                document.getElementById('btn-human').classList.add('active');
+            // Mode buttons
+            document.querySelectorAll('#vibe-mode-buttons button').forEach(btn => btn.classList.remove('active'));
+            if (state.mode === 'yolo') document.getElementById('btn-yolo').classList.add('active');
+            else if (state.mode === 'human') document.getElementById('btn-human').classList.add('active');
+            else document.getElementById('btn-confirm').classList.add('active');
+            
+            // Action notice
+            if (sidebarMode === 'vibe') {
+                document.getElementById('action-notice').style.display = state.hasPendingAction ? 'block' : 'none';
             }
             
-            // Show/hide action notice
-            const actionNotice = document.getElementById('action-notice');
-            if (state.hasPendingAction) {
-                actionNotice.style.display = 'block';
-            } else {
-                actionNotice.style.display = 'none';
+            // Tools
+            if (sidebarMode === 'vibe' && state.toolConfig) {
+                const s = document.getElementById('tool-strategy');
+                const p = document.getElementById('tool-profiling');
+                if (s) s.checked = state.toolConfig.strategyEnabled;
+                if (p) p.checked = state.toolConfig.profilingEnabled;
+                document.getElementById('profiling-type-row').style.display = state.toolConfig.profilingEnabled ? 'block' : 'none';
+                document.getElementById('profiling-type-select').value = state.toolConfig.profilingType || 'profiling';
             }
             
-            // Update strategy section
-            updateStrategies(state.waitingForStrategySelection, state.currentStrategies || []);
-            
-            // Update strategy file path (pass strategy data to get actual file path)
-            updateStrategyFilePath(state.strategyFilePath, state.strategyData);
-            
-            // Update optimization strategies section based on strategy mode
-            updateOptimizationStrategies(state.strategyData, state.strategyModeEnabled);
-            
-            // Update Tools section (strategy + profiling)
-            if (state.toolConfig) {
-                const strategyCb = document.getElementById('tool-strategy');
-                const profilingCb = document.getElementById('tool-profiling');
-                const profilingTypeRow = document.getElementById('profiling-type-row');
-                const profilingTypeSelect = document.getElementById('profiling-type-select');
-                if (strategyCb) strategyCb.checked = state.toolConfig.strategyEnabled;
-                if (profilingCb) profilingCb.checked = state.toolConfig.profilingEnabled;
-                if (profilingTypeRow) profilingTypeRow.style.display = state.toolConfig.profilingEnabled ? 'block' : 'none';
-                if (profilingTypeSelect) profilingTypeSelect.value = state.toolConfig.profilingType || 'profiling';
-            }
-            
-            // Update tasks
+            // Tasks
             updateTasks(state.currentTask, state.recentTasks || []);
-        }
-        
-        let selectedStrategyId = null;
-        
-        function updateStrategies(waiting, strategies) {
-            const strategySection = document.getElementById('strategy-section');
-            const strategyList = document.getElementById('strategy-list');
-            
-            if (!waiting || !strategies || strategies.length === 0) {
-                strategySection.style.display = 'none';
-                return;
-            }
-            
-            strategySection.style.display = 'block';
-            selectedStrategyId = null;
-            
-            strategyList.innerHTML = strategies.map(strategy => {
-                const recommendedBadge = strategy.isRecommended ? '<span style="color: var(--vscode-charts-green);">⭐</span>' : '';
-                const recommendedClass = strategy.isRecommended ? 'recommended' : '';
-                
-                return \`
-                    <div class="strategy-item \${recommendedClass}" 
-                         data-strategy-id="\${strategy.id}"
-                         onclick="selectStrategyItem('\${strategy.id}')">
-                        <div class="strategy-title">
-                            \${recommendedBadge}
-                            \${escapeHtml(strategy.title)}
-                        </div>
-                        <div class="strategy-description">\${escapeHtml(strategy.description)}</div>
-                        \${strategy.reasoning ? '<div class="strategy-reasoning">' + escapeHtml(strategy.reasoning) + '</div>' : ''}
-                    </div>
-                \`;
-            }).join('');
-        }
-        
-        function selectStrategyItem(strategyId) {
-            selectedStrategyId = strategyId;
-            document.querySelectorAll('.strategy-item').forEach(item => {
-                if (item.dataset.strategyId === strategyId) {
-                    item.classList.add('selected');
-            } else {
-                    item.classList.remove('selected');
-                }
-            });
-        }
-        
-        function confirmStrategy() {
-            if (!selectedStrategyId) {
-                // If no strategy selected, auto-select recommended one
-                const recommendedItem = document.querySelector('.strategy-item.recommended');
-                if (recommendedItem) {
-                    selectedStrategyId = recommendedItem.dataset.strategyId;
-                } else {
-                    // Select first one
-                    const firstItem = document.querySelector('.strategy-item');
-                    if (firstItem) {
-                        selectedStrategyId = firstItem.dataset.strategyId;
-                    }
-                }
-            }
-            
-            vscode.postMessage({
-                command: 'selectStrategy',
-                strategyId: selectedStrategyId
-            });
-        }
-        
-        function skipStrategy() {
-            vscode.postMessage({
-                command: 'skipStrategy'
-            });
         }
         
         function updateTasks(currentTask, recentTasks) {
             const taskList = document.getElementById('task-list');
             const taskCount = document.getElementById('task-count');
-            
             const allTasks = [];
-            if (currentTask) {
-                allTasks.push(currentTask);
-            }
+            if (currentTask) allTasks.push(currentTask);
             allTasks.push(...recentTasks.filter(t => !currentTask || t.id !== currentTask.id));
-            
             taskCount.textContent = '(' + allTasks.length + ')';
-            
             if (allTasks.length === 0) {
                 taskList.innerHTML = '<div class="empty-state">No tasks yet</div>';
                 return;
-                        }
-            
+            }
             taskList.innerHTML = allTasks.map(task => {
                 const isCurrent = currentTask && task.id === currentTask.id;
-                const statusClass = task.status;
-                const statusIcon = task.status === 'completed' ? '✓' : 
-                                   task.status === 'failed' ? '✗' : 
-                                   task.status === 'running' ? '●' : '⊘';
-                
-                return \`
-                    <div class="task-card \${isCurrent ? 'current' : statusClass}" 
-                         onclick="showTask('\${task.id}')">
-                        <div class="task-status \${statusClass}">
-                            <span>\${statusIcon}</span>
-                            <span>\${task.status}</span>
-                        </div>
-                        <div class="task-query">\${escapeHtml(task.query)}</div>
-                        <div class="task-meta">
-                            <span>\${formatTime(task.startTime)}</span>
-                            \${task.totalCost ? '<span>$' + task.totalCost.toFixed(2) + '</span>' : ''}
-                        </div>
-                    </div>
-                \`;
+                const statusIcon = task.status === 'completed' ? '✓' : task.status === 'failed' ? '✗' : task.status === 'running' ? '●' : '⊘';
+                return '<div class="task-card ' + (isCurrent ? 'current' : task.status) + '" onclick="showTask(\\'' + task.id + '\\')">' +
+                    '<div class="task-status ' + task.status + '"><span>' + statusIcon + '</span><span>' + task.status + '</span></div>' +
+                    '<div class="task-query">' + escapeHtml(task.query) + '</div>' +
+                    '<div class="task-meta"><span>' + formatTime(task.startTime) + '</span>' +
+                    (task.totalCost ? '<span>$' + task.totalCost.toFixed(2) + '</span>' : '') + '</div></div>';
             }).join('');
         }
         
-        function startAgent() {
-            vscode.postMessage({ command: 'start' });
-        }
-        
-        function stopAgent() {
-            vscode.postMessage({ command: 'stop' });
-        }
-        
-        let selectedOptimizationIndices = new Set();
-        
-        function updateOptimizationStrategies(strategyData, strategyModeEnabled) {
-            console.log('[Webview] updateOptimizationStrategies called with:', strategyData, 'mode enabled:', strategyModeEnabled);
-            const optimizationSection = document.getElementById('optimization-section');
-            const optimizationList = document.getElementById('optimization-list');
-            
-            // If strategy mode is disabled, show info message
-            if (!strategyModeEnabled) {
-                console.log('[Webview] Strategy mode disabled, showing info message');
-                optimizationSection.style.display = 'block';
-                optimizationList.innerHTML = \`
-                    <div class="info-box" style="padding: 16px; background: var(--vscode-editor-inactiveSelectionBackground); border-radius: 4px; margin: 8px 0;">
-                        <div style="font-weight: bold; margin-bottom: 8px;">○ Strategy Mode Disabled</div>
-                        <p style="margin: 8px 0; font-size: 12px; opacity: 0.8;">Strategy list management is currently disabled.</p>
-                        <p style="margin: 8px 0; font-size: 12px;">To enable:</p>
-                        <ol style="margin: 4px 0 8px 16px; font-size: 12px;">
-                            <li>Open Settings (Ctrl+,)</li>
-                            <li>Search for "mini-swe-agent"</li>
-                            <li>Enable "Strategy Mode: Enabled"</li>
-                            <li>Restart the agent</li>
-                        </ol>
-                        <button onclick="openSettings()" style="margin-top: 8px; padding: 4px 12px; background: var(--vscode-button-background); color: var(--vscode-button-foreground); border: none; border-radius: 2px; cursor: pointer;">Open Settings</button>
-                    </div>
-                \`;
-                return;
-            }
-            
-            // Strategy mode is enabled
-            if (!strategyData || !strategyData.exists) {
-                console.log('[Webview] Strategy data not exists, hiding section');
-                optimizationSection.style.display = 'none';
-                return;
-            }
-            
-            console.log('[Webview] Strategy data exists, showing section');
-            
-            optimizationSection.style.display = 'block';
-            
-            // Show all strategies, not just pending ones
-            const strategies = strategyData.strategies;
-            
-            if (strategies.length === 0) {
-                optimizationList.innerHTML = '<div class="empty-strategies">No strategies found</div>';
-                return;
-            }
-            
-            // Keep original order, don't sort by priority
-            const sortedStrategies = [...strategies].sort((a, b) => a.index - b.index);
-            
-            optimizationList.innerHTML = sortedStrategies.map(strategy => {
-                const isPending = strategy.status === 'pending';
-                const isDisabled = !isPending;
-                const isHighPriority = strategy.priority >= 100;
-                const priorityLabel = isHighPriority ? '<span class="priority-label">[high]</span>' : '';
-                
-                // Debug: log priority value
-                console.log(\`[Webview] Strategy \${strategy.index}: priority=\${strategy.priority}, isHighPriority=\${isHighPriority}\`);
-                
-                return \`
-                <div class="optimization-item \${isDisabled ? 'disabled' : ''} \${isHighPriority ? 'high-priority' : ''}">
-                    <input 
-                        type="checkbox" 
-                        class="optimization-checkbox" 
-                        id="opt-\${strategy.index}"
-                        onchange="toggleOptimizationStrategy(\${strategy.index})"
-                        \${selectedOptimizationIndices.has(strategy.index) ? 'checked' : ''}
-                        \${isDisabled ? 'disabled' : ''}
-                    />
-                    <label for="opt-\${strategy.index}" class="optimization-content">
-                        <div class="optimization-header">
-                            <span class="optimization-name">#\${strategy.index} \${escapeHtml(strategy.name)} \${priorityLabel}</span>
-                            <span class="optimization-status status-\${strategy.status}">\${strategy.status}</span>
-                        </div>
-                        <div class="optimization-description">\${escapeHtml(strategy.description)}</div>
-                        \${strategy.expected ? \`<div class="optimization-expected">Expected: \${escapeHtml(strategy.expected)}</div>\` : ''}
-                        \${strategy.result ? \`<div class="optimization-result">Result: \${escapeHtml(strategy.result)}</div>\` : ''}
-                    </label>
-                </div>
-                \`;
-            }).join('');
-        }
-        
-        function toggleOptimizationStrategy(index) {
-            if (selectedOptimizationIndices.has(index)) {
-                selectedOptimizationIndices.delete(index);
-            } else {
-                selectedOptimizationIndices.add(index);
-            }
-            updateExploreButton();
-        }
-        
-        function updateExploreButton() {
-            const btn = document.getElementById('explore-selected-btn');
-            const count = selectedOptimizationIndices.size;
-            btn.textContent = \`🔴 Set High Priority (\${count})\`;
-            btn.disabled = count === 0;
-        }
-        
-        function refreshStrategies() {
-            vscode.postMessage({ command: 'refreshStrategies' });
-        }
-        
-        function exploreSelected() {
-            if (selectedOptimizationIndices.size === 0) {
-                return;
-            }
-            
-            vscode.postMessage({ 
-                command: 'exploreStrategies', 
-                indices: Array.from(selectedOptimizationIndices)
-            });
-            
-            // Clear selection
-            selectedOptimizationIndices.clear();
-            
-            // Clear all checkboxes
-            document.querySelectorAll('.optimization-checkbox').forEach(cb => {
-                cb.checked = false;
-            });
-            
-            // Update button
-            updateExploreButton();
-        }
-        
-        function updateStrategyFilePath(pathInfo, strategyData) {
-            const pathText = document.getElementById('path-text');
-            const editBtn = document.getElementById('edit-path-btn');
-            const lockIcon = document.getElementById('path-lock-icon');
-            
-            // If strategy data has actual file path from Python agent, use that
-            if (strategyData && strategyData.filePath) {
-                const actualPath = strategyData.filePath;
-                const parts = actualPath.split('/');
-                const fileName = parts[parts.length - 1];
-                
-                pathText.textContent = fileName;
-                pathText.title = actualPath;
-                
-                // When agent is running with actual file, lock is always on
-                lockIcon.textContent = '🔒';
-                lockIcon.title = 'Locked (agent running)';
-                editBtn.disabled = true;
-            } else if (pathInfo) {
-                // Fallback to calculated path info
-                pathText.textContent = pathInfo.relative;
-                pathText.title = pathInfo.absolute;
-                
-                // Update lock icon and button state
-                if (pathInfo.isModifiable) {
-                    lockIcon.textContent = '✏️';
-                    lockIcon.title = 'Editable';
-                    editBtn.disabled = false;
-                } else {
-                    lockIcon.textContent = '🔒';
-                    lockIcon.title = 'Locked (agent running)';
-                    editBtn.disabled = true;
-                }
-            }
-        }
-        
-        function editStrategyPath() {
-            vscode.postMessage({ command: 'editStrategyPath' });
-        }
-        
-        function openStrategyFile() {
-            vscode.postMessage({ command: 'openStrategyFile' });
-        }
-        
-        function openSettings() {
-            vscode.postMessage({ command: 'openSettings', settingId: 'mini-swe-agent.strategyMode.enabled' });
-        }
-        
-        function toggleTool(key, value) {
-            vscode.postMessage({ command: 'setConfig', key: key, value: value });
-        }
-        
-        function setConfig(key, value) {
-            vscode.postMessage({ command: 'setConfig', key: key, value: value });
-        }
-        
-        function setMode(mode) {
-            vscode.postMessage({ command: 'setMode', mode: mode });
-        }
-        
-        function showPanel() {
-            vscode.postMessage({ command: 'showPanel' });
-        }
-        
-        function showTask(taskId) {
-            vscode.postMessage({ command: 'showTask', taskId: taskId });
-        }
+        function startAgent() { vscode.postMessage({ command: 'start' }); }
+        function stopAgent() { vscode.postMessage({ command: 'stop' }); }
+        function setMode(mode) { vscode.postMessage({ command: 'setMode', mode: mode }); }
+        function showPanel() { vscode.postMessage({ command: 'showPanel' }); }
+        function showTask(taskId) { vscode.postMessage({ command: 'showTask', taskId: taskId }); }
+        function toggleTool(key, value) { vscode.postMessage({ command: 'setConfig', key: key, value: value }); }
+        function setConfig(key, value) { vscode.postMessage({ command: 'setConfig', key: key, value: value }); }
+        function openApiSettings() { vscode.postMessage({ command: 'openSettings', settingId: 'mini-swe-agent' }); }
         
         function escapeHtml(text) {
             const div = document.createElement('div');
@@ -1210,17 +976,11 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
             const date = new Date(dateString);
             const now = new Date();
             const diff = now - date;
-            const seconds = Math.floor(diff / 1000);
-            const minutes = Math.floor(seconds / 60);
-            const hours = Math.floor(minutes / 60);
-            const days = Math.floor(hours / 24);
-            
-            if (seconds < 60) return 'Just now';
-            if (minutes < 60) return minutes + 'm ago';
-            if (hours < 24) return hours + 'h ago';
-            if (days === 1) return 'Yesterday';
-            if (days < 7) return days + 'd ago';
-            
+            const mins = Math.floor(diff / 60000);
+            const hrs = Math.floor(mins / 60);
+            if (mins < 1) return 'Just now';
+            if (mins < 60) return mins + 'm ago';
+            if (hrs < 24) return hrs + 'h ago';
             return date.toLocaleDateString();
         }
     </script>

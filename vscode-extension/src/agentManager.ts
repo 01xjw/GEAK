@@ -258,7 +258,7 @@ export class AgentManager {
             
             // Mark current task as completed
             if (this.state.currentTask) {
-                this.state.currentTask.status = params.exitStatus === 'success' ? 'completed' : 'failed';
+                this.state.currentTask.status = this.isSuccessfulExitStatus(params.exitStatus) ? 'completed' : 'failed';
                 this.state.currentTask.endTime = new Date();
                 this.state.currentTask.exitStatus = params.exitStatus;
                 
@@ -268,13 +268,22 @@ export class AgentManager {
             }
             
             this.emitStateChange();
-            
-            vscode.window.showInformationMessage(
-                `Agent finished: ${params.exitStatus}`,
-                'View Output'
-            ).then(choice => {
+
+            const finishButtons = ['View Output'];
+            const optimizedSummary = this.buildOptimizationSummary(params.result);
+            if (optimizedSummary) {
+                finishButtons.unshift('Open Strategy File');
+            }
+
+            const message = optimizedSummary
+                ? `Agent finished: ${params.exitStatus}\n\n${optimizedSummary}`
+                : `Agent finished: ${params.exitStatus}`;
+
+            vscode.window.showInformationMessage(message, ...finishButtons).then(async choice => {
                 if (choice === 'View Output') {
                     vscode.window.showInformationMessage(params.result);
+                } else if (choice === 'Open Strategy File') {
+                    await this.openStrategyFileFromState();
                 }
             });
         });
@@ -306,6 +315,144 @@ export class AgentManager {
         });
     }
     
+    /**
+     * Map backend exit status to UI task status.
+     * mini-swe-agent commonly returns "Submitted" for successful completion.
+     */
+    private isSuccessfulExitStatus(exitStatus: string | undefined): boolean {
+        if (!exitStatus) {
+            return false;
+        }
+        const normalized = exitStatus.trim().toLowerCase();
+        return normalized === 'success' ||
+            normalized === 'submitted' ||
+            normalized === 'successful' ||
+            normalized === 'succsseful';
+    }
+
+    /**
+     * Build a compact optimization summary for final popup.
+     * Includes speedup/improvement and saved paths when available.
+     */
+    private buildOptimizationSummary(resultText: string | undefined): string {
+        const strategyData = this.state.strategyData;
+        if (!strategyData || !strategyData.exists) {
+            return '';
+        }
+
+        const lines: string[] = [];
+
+        // Prefer explicit baseline improvement text if available.
+        const baselineMetrics = strategyData.baseline?.metrics || {};
+        const baselineImprovement = this.findImprovementTextInMap(baselineMetrics);
+        if (baselineImprovement) {
+            lines.push(`Improvement: ${baselineImprovement}`);
+        } else {
+            const bestStrategyImprovement = this.findBestStrategyImprovement(strategyData.strategies);
+            if (bestStrategyImprovement) {
+                lines.push(`Best speedup: ${bestStrategyImprovement}`);
+            }
+        }
+
+        const successfulStrategies = strategyData.strategies
+            .filter(s => s.status === 'successful' || s.status === 'combined')
+            .map(s => `#${s.index} ${s.name}`);
+        if (successfulStrategies.length > 0) {
+            lines.push(`Successful strategies: ${successfulStrategies.slice(0, 3).join(', ')}`);
+        }
+
+        if (strategyData.filePath) {
+            lines.push(`Strategy file: ${strategyData.filePath}`);
+        }
+
+        if (strategyData.baseline?.logFile) {
+            lines.push(`Baseline log: ${strategyData.baseline.logFile}`);
+        }
+
+        const savedPaths = this.extractSavedPaths(resultText || '');
+        if (savedPaths.length > 0) {
+            lines.push(`Saved files: ${savedPaths.slice(0, 3).join(', ')}`);
+        }
+
+        return lines.join('\n');
+    }
+
+    private findImprovementTextInMap(metrics: Record<string, string>): string {
+        for (const [key, value] of Object.entries(metrics)) {
+            if (key.toLowerCase().includes('improvement') || key.toLowerCase().includes('speedup')) {
+                return value;
+            }
+        }
+        return '';
+    }
+
+    private findBestStrategyImprovement(
+        strategies: Array<{ result?: string; status: string }>
+    ): string {
+        let bestPercent = Number.NEGATIVE_INFINITY;
+        let bestRaw = '';
+
+        for (const s of strategies) {
+            if (s.status !== 'successful' && s.status !== 'combined' && s.status !== 'partial') {
+                continue;
+            }
+            const result = (s.result || '').trim();
+            if (!result) {
+                continue;
+            }
+            const matched = result.match(/([+-]?\d+(?:\.\d+)?)\s*%/);
+            if (!matched) {
+                if (!bestRaw) {
+                    bestRaw = result;
+                }
+                continue;
+            }
+
+            const val = parseFloat(matched[1]);
+            if (!Number.isNaN(val) && val > bestPercent) {
+                bestPercent = val;
+                bestRaw = `${val}%`;
+            }
+        }
+
+        return bestRaw;
+    }
+
+    private extractSavedPaths(resultText: string): string[] {
+        const paths = new Set<string>();
+        const lines = resultText.split('\n');
+        for (const line of lines) {
+            const patchMatch = line.match(/Patch:\s+(.+)$/);
+            if (patchMatch && patchMatch[1]) {
+                paths.add(patchMatch[1].trim());
+            }
+            const logMatch = line.match(/Test log:\s+(.+)$/);
+            if (logMatch && logMatch[1]) {
+                paths.add(logMatch[1].trim());
+            }
+            const saveMatch = line.match(/(saved|output)\s*(to|at)\s*:\s*(.+)$/i);
+            if (saveMatch && saveMatch[3]) {
+                paths.add(saveMatch[3].trim());
+            }
+        }
+
+        return Array.from(paths);
+    }
+
+    private async openStrategyFileFromState(): Promise<void> {
+        const fs = require('fs');
+        let filePath = this.state.strategyData?.filePath;
+        if (!filePath) {
+            filePath = this.getStrategyFilePath().absolute;
+        }
+
+        if (filePath && fs.existsSync(filePath)) {
+            await vscode.window.showTextDocument(vscode.Uri.file(filePath));
+            return;
+        }
+
+        vscode.window.showWarningMessage(`Strategy file does not exist: ${filePath}`);
+    }
     async startAgent(task: string): Promise<void> {
         const config = vscode.workspace.getConfiguration('mini-swe-agent');
         const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
@@ -587,9 +734,15 @@ export class AgentManager {
     
     /**
      * Refresh strategy list (for event-driven updates)
+     * Clears previous stale strategy data before fetching fresh data
      */
     async refreshStrategyList(): Promise<void> {
         if (this.strategyManager) {
+            // Clear previous strategy data to remove stale entries
+            this.state.strategyData = { exists: false, strategies: [], notes: [] };
+            this.emitStateChange();
+            
+            // Fetch fresh data
             await this.strategyManager.triggerRefresh();
         }
     }

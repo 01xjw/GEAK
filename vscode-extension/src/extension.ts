@@ -75,6 +75,72 @@ export function activate(context: vscode.ExtensionContext) {
             agentManager.setMode('human');
         }),
         
+        // Auto Mode: Generate Triton Kernel
+        vscode.commands.registerCommand('mini-swe-agent.generateTriton', async () => {
+            const editor = vscode.window.activeTextEditor;
+            if (!editor) {
+                vscode.window.showWarningMessage('No active editor.');
+                return;
+            }
+            const selection = editor.selection;
+            const selectedText = !selection.isEmpty
+                ? editor.document.getText(selection).trim()
+                : (() => { const wr = editor.document.getWordRangeAtPosition(selection.active); return wr ? editor.document.getText(wr).trim() : ''; })();
+            if (!selectedText) {
+                vscode.window.showWarningMessage('Please select or place cursor on the target function/class.');
+                return;
+            }
+            const filePath = editor.document.uri.fsPath;
+            const task = `Generate an optimized Triton kernel implementation for "${selectedText}" from file ${filePath}. Analyze the PyTorch implementation, write an equivalent Triton kernel, verify correctness, and benchmark the speedup.`;
+            agentManager.setMode('yolo');
+            await agentManager.startAgent(task);
+            panelProvider.show();
+        }),
+
+        // Auto Mode: Generate HIP Kernel
+        vscode.commands.registerCommand('mini-swe-agent.generateHIP', async () => {
+            const editor = vscode.window.activeTextEditor;
+            if (!editor) {
+                vscode.window.showWarningMessage('No active editor.');
+                return;
+            }
+            const selection = editor.selection;
+            const selectedText = !selection.isEmpty
+                ? editor.document.getText(selection).trim()
+                : (() => { const wr = editor.document.getWordRangeAtPosition(selection.active); return wr ? editor.document.getText(wr).trim() : ''; })();
+            if (!selectedText) {
+                vscode.window.showWarningMessage('Please select or place cursor on the target function/class.');
+                return;
+            }
+            const filePath = editor.document.uri.fsPath;
+            const task = `Generate an optimized HIP/ROCm kernel implementation for "${selectedText}" from file ${filePath}. Analyze the current implementation, write an equivalent HIP kernel, verify correctness, and benchmark the speedup.`;
+            agentManager.setMode('yolo');
+            await agentManager.startAgent(task);
+            panelProvider.show();
+        }),
+
+        // Auto Mode: Optimize Triton Kernel
+        vscode.commands.registerCommand('mini-swe-agent.optimizeTriton', async () => {
+            const editor = vscode.window.activeTextEditor;
+            if (!editor) {
+                vscode.window.showWarningMessage('No active editor.');
+                return;
+            }
+            const selection = editor.selection;
+            const selectedText = !selection.isEmpty
+                ? editor.document.getText(selection).trim()
+                : (() => { const wr = editor.document.getWordRangeAtPosition(selection.active); return wr ? editor.document.getText(wr).trim() : ''; })();
+            if (!selectedText) {
+                vscode.window.showWarningMessage('Please select or place cursor on the target kernel.');
+                return;
+            }
+            const filePath = editor.document.uri.fsPath;
+            const task = `Optimize the existing Triton kernel "${selectedText}" in file ${filePath}. Analyze the current implementation, generate optimization strategies, apply them, benchmark, and report the results.`;
+            agentManager.setMode('yolo');
+            await agentManager.startAgent(task);
+            panelProvider.show();
+        }),
+        
         vscode.commands.registerCommand('mini-swe-agent.showPanel', async (taskId?: string) => {
             const state = agentManager.getState();
             

@@ -237,6 +237,18 @@ export class PythonBridge {
             }
         }
 
+        // Check common system-wide venv locations (e.g. Docker / CI images)
+        const systemVenvCandidates = [
+            '/opt/venv/bin/python',
+            '/opt/venv/bin/python3',
+        ];
+        for (const p of systemVenvCandidates) {
+            if (fs.existsSync(p)) {
+                this.outputChannel.appendLine(`Using system venv: ${p}`);
+                return p;
+            }
+        }
+
         // Then Python extension's selected interpreter
         try {
             const pythonExt = vscode.extensions.getExtension('ms-python.python');

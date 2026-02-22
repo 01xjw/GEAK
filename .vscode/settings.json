@@ -1,4 +1,9 @@
 {
     "mini-swe-agent.strategyMode.enabled": true,
-    "mini-swe-agent.profiling.enabled": false
+    "mini-swe-agent.profiling.enabled": true,
+    "mini-swe-agent.profiling.type": "profiler_analyzer",
+    "mini-swe-agent.apiKey": "b8d75bfeefed456690d6efd01d956b75",
+    "mini-swe-agent.modelName": "claude-opus-4.5",
+    "mini-swe-agent.defaultMode": "confirm"
+    
 }

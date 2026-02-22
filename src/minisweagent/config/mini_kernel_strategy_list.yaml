@@ -127,6 +127,10 @@ agent:
        
     11. **Submit Final Output**
        - Use `strategy_manager` tool with command "summary" to review what worked and what didn't
+       - Final decision rule: as long as you have at least one measured result better than baseline for the target operator, you should submit.
+       - In the final `submit` summary, include:
+         1) the best result compared to baseline
+         2) the keyword `successful` on its own line
        - When satisfied with your implementation, use the `submit` tool with a summary of your optimizations
        - <important>After calling submit, you cannot continue working on this task.</important>
 

@@ -1,6 +1,6 @@
 {
   "name": "geak-agent-vscode",
-  "displayName": "GEAK",
+  "displayName": "GEAK-AGENT",
   "description": "AI-coding Agent for Generating Efficient AI Kernels",
   "version": "0.1.0",
   "publisher": "mini-swe-agent",
@@ -59,13 +59,47 @@
         "command": "mini-swe-agent.showPanel",
         "title": "mini: Show Full Chat",
         "icon": "$(comment-discussion)"
+      },
+      {
+        "command": "mini-swe-agent.generateTriton",
+        "title": "Generate Triton Kernel",
+        "icon": "$(symbol-event)"
+      },
+      {
+        "command": "mini-swe-agent.generateHIP",
+        "title": "Generate HIP Kernel",
+        "icon": "$(symbol-event)"
+      },
+      {
+        "command": "mini-swe-agent.optimizeTriton",
+        "title": "Optimize Triton Kernel",
+        "icon": "$(rocket)"
       }
     ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "mini-swe-agent.generateTriton",
+          "group": "geak@1",
+          "when": "editorTextFocus"
+        },
+        {
+          "command": "mini-swe-agent.generateHIP",
+          "group": "geak@2",
+          "when": "editorTextFocus"
+        },
+        {
+          "command": "mini-swe-agent.optimizeTriton",
+          "group": "geak@3",
+          "when": "editorTextFocus"
+        }
+      ]
+    },
     "viewsContainers": {
       "activitybar": [
         {
           "id": "mini-swe-agent",
-          "title": "geak-agent",
+          "title": "GEAK-AGENT",
           "icon": "media/icon.svg"
         }
       ]
@@ -80,7 +114,7 @@
       ]
     },
     "configuration": {
-      "title": "geak-agent",
+      "title": "GEAK-AGENT",
       "properties": {
         "mini-swe-agent.modelName": {
           "type": "string",
