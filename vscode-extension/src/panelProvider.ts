@@ -1462,20 +1462,20 @@ export class PanelProvider {
                 <span class="conversation-header-title">Agent Conversation</span>
             </div>
             
-            <div class="toolbar">
-                <div class="status-info">
-                    <span class="status-badge" id="status-badge">idle</span>
-                    <span class="metric">Step: <span id="current-step">0</span></span>
-                    <span class="metric">Cost: <span id="total-cost">$0.00</span></span>
-                    <span class="mode-badge" id="mode-badge">confirm</span>
-                </div>
-                <div class="toolbar-actions">
-                    <button onclick="setMode('confirm')">Confirm</button>
-                    <button onclick="setMode('yolo')">YOLO</button>
-                    <button onclick="setMode('human')">Human</button>
-                </div>
-            </div>
-            
+    <div class="toolbar">
+        <div class="status-info">
+            <span class="status-badge" id="status-badge">idle</span>
+            <span class="metric">Step: <span id="current-step">0</span></span>
+            <span class="metric">Cost: <span id="total-cost">$0.00</span></span>
+            <span class="mode-badge" id="mode-badge">confirm</span>
+        </div>
+        <div class="toolbar-actions">
+            <button onclick="setMode('confirm')">Confirm</button>
+            <button onclick="setMode('yolo')">YOLO</button>
+            <button onclick="setMode('human')">Human</button>
+        </div>
+    </div>
+    
             <!-- Progress Section -->
             <div class="progress-section" id="progress-section" style="display: none;">
                 <div class="progress-header">
@@ -1519,34 +1519,34 @@ export class PanelProvider {
             </div>
             
             <!-- Task input area (shown when idle with no messages in vibe mode) -->
-            <div class="task-input-area" id="task-input-area" style="display: none;">
-                <div class="task-input-card">
-                    <h2>🚀 Start New Task</h2>
-                    <p class="hint">Describe what you want the agent to help you with</p>
-                    <textarea 
-                        id="task-input" 
-                        placeholder="e.g., Fix the bug in user_auth.py that causes login failures..."
-                        rows="6"
-                    ></textarea>
-                    <button id="start-task-btn">▶ Start Agent</button>
-                    <div class="task-examples">
-                        <strong>Examples:</strong>
-                        • Optimize the device_binary_search function in the kernel<br>
-                        • Add error handling to the API endpoints<br>
-                        • Write unit tests for the authentication module
-                    </div>
-                </div>
+    <div class="task-input-area" id="task-input-area" style="display: none;">
+        <div class="task-input-card">
+            <h2>🚀 Start New Task</h2>
+            <p class="hint">Describe what you want the agent to help you with</p>
+            <textarea 
+                id="task-input" 
+                placeholder="e.g., Fix the bug in user_auth.py that causes login failures..."
+                rows="6"
+            ></textarea>
+            <button id="start-task-btn">▶ Start Agent</button>
+            <div class="task-examples">
+                <strong>Examples:</strong>
+                • Optimize the device_binary_search function in the kernel<br>
+                • Add error handling to the API endpoints<br>
+                • Write unit tests for the authentication module
             </div>
-            
-            <!-- Messages container (shown when agent is running or has history) -->
-            <div class="messages-container" id="messages-container" style="display: none;">
-            </div>
-            
-            <!-- Empty state (fallback) -->
-            <div class="empty-state" id="empty-state">
-                <div class="empty-state-icon">🤖</div>
+        </div>
+    </div>
+    
+    <!-- Messages container (shown when agent is running or has history) -->
+    <div class="messages-container" id="messages-container" style="display: none;">
+    </div>
+    
+    <!-- Empty state (fallback) -->
+    <div class="empty-state" id="empty-state">
+        <div class="empty-state-icon">🤖</div>
                 <p><strong>GEAK-AGENT</strong></p>
-                <p>Click "Show Full Chat" to start a new task</p>
+        <p>Click "Show Full Chat" to start a new task</p>
             </div>
         </div>
     </div>

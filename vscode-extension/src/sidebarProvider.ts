@@ -770,7 +770,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     <div class="status-indicator">
         <div class="status-dot" id="status-dot"></div>
         <div class="status-text" id="status-text">Idle</div>
-    </div>
+            </div>
 
     <!-- Settings Module -->
     <div class="module-card">
@@ -783,7 +783,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
         <div class="metric-card">
             <span class="metric-label">Step</span>
             <span class="metric-value" id="metric-step">0</span>
-        </div>
+            </div>
         <div class="metric-card">
             <span class="metric-label">Cost</span>
             <span class="metric-value" id="metric-cost">$0.00</span>
@@ -796,27 +796,27 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     
     <!-- Tools (vibe only) -->
     <div id="vibe-only-sections">
-        <div class="section-title" style="margin-top: 8px;">
-            <span>🛠 Tools</span>
+    <div class="section-title" style="margin-top: 8px;">
+        <span>🛠 Tools</span>
+    </div>
+    <div id="tools-section" class="tools-section" style="font-size: 12px;">
+        <label class="tool-row">
+            <input type="checkbox" id="tool-strategy" onchange="toggleTool('strategyMode.enabled', this.checked)">
+            <span>Strategy mode (strategy_manager)</span>
+        </label>
+        <label class="tool-row">
+            <input type="checkbox" id="tool-profiling" onchange="toggleTool('profiling.enabled', this.checked)">
+            <span>Profiling</span>
+        </label>
+        <div id="profiling-type-row" style="margin-left: 20px; margin-top: 4px; display: none;">
+            <span style="opacity: 0.8;">Type:</span>
+            <select id="profiling-type-select" onchange="setConfig('profiling.type', this.value)" style="margin-left: 6px; padding: 2px 6px;">
+                <option value="profiling">profiling</option>
+                <option value="roofline">roofline</option>
+                <option value="profiler_analyzer">profiler_analyzer</option>
+            </select>
         </div>
-        <div id="tools-section" class="tools-section" style="font-size: 12px;">
-            <label class="tool-row">
-                <input type="checkbox" id="tool-strategy" onchange="toggleTool('strategyMode.enabled', this.checked)">
-                <span>Strategy mode (strategy_manager)</span>
-            </label>
-            <label class="tool-row">
-                <input type="checkbox" id="tool-profiling" onchange="toggleTool('profiling.enabled', this.checked)">
-                <span>Profiling</span>
-            </label>
-            <div id="profiling-type-row" style="margin-left: 20px; margin-top: 4px; display: none;">
-                <span style="opacity: 0.8;">Type:</span>
-                <select id="profiling-type-select" onchange="setConfig('profiling.type', this.value)" style="margin-left: 6px; padding: 2px 6px;">
-                    <option value="profiling">profiling</option>
-                    <option value="roofline">roofline</option>
-                    <option value="profiler_analyzer">profiler_analyzer</option>
-                </select>
-            </div>
-            <p style="margin: 6px 0 0 0; opacity: 0.7; font-size: 11px;">Restart agent for changes to take effect.</p>
+        <p style="margin: 6px 0 0 0; opacity: 0.7; font-size: 11px;">Restart agent for changes to take effect.</p>
         </div>
     </div>
     
@@ -945,7 +945,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
             if (allTasks.length === 0) {
                 taskList.innerHTML = '<div class="empty-state">No tasks yet</div>';
                 return;
-            }
+                        }
             taskList.innerHTML = allTasks.map(task => {
                 const isCurrent = currentTask && task.id === currentTask.id;
                 const statusIcon = task.status === 'completed' ? '✓' : task.status === 'failed' ? '✗' : task.status === 'running' ? '●' : '⊘';
